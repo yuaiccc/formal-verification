@@ -1,0 +1,16 @@
+.lake/
+build/
+*.olean
+*.ilean
+*.trace
+*.hash
+lake-manifest.json
+__pycache__/
+*.pyc
+.DS_Store
+
+# SMT verify - large data files
+ml/smt_verify/mnist_tiny.pt
+ml/smt_verify/mnist_robust.pt
+ml/smt_verify/test_samples.npy
+ml/smt_verify/test_samples_robust.npy

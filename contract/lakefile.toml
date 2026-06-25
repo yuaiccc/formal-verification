@@ -1,0 +1,6 @@
+name = "contract-lean-verify"
+version = "0.1.0"
+defaultTargets = ["ContractLeanVerify"]
+
+[[lean_lib]]
+name = "ContractLeanVerify"

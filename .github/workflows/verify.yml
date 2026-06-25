@@ -1,0 +1,89 @@
+name: Formal Verification CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  lean-verify:
+    name: Lean 4 Build + Sorry Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Lean 4
+        run: |
+          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> $GITHUB_PATH
+
+      - name: Cache .lake (trading + ml)
+        uses: actions/cache@v4
+        with:
+          path: |
+            trading/.lake
+            ml/.lake
+          key: lake-${{ runner.os }}-${{ hashFiles('**/lean-toolchain', '**/lakefile.toml') }}
+
+      - name: Build contract (no Mathlib, fast)
+        run: cd contract && lake build
+
+      - name: Build trading
+        run: cd trading && lake build
+
+      - name: Build ml
+        run: cd ml && lake build
+
+      - name: Check zero sorry
+        run: ./scripts/check_sorry.sh
+
+      - name: Build diff_test
+        run: cd ml && lake build diff_test
+
+      - name: Run diff test
+        run: cd ml && python3 diff_test.py --iterations 50
+
+  smt-verify:
+    name: Z3 SMT + PGD Attack
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Cache pip
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: pip-${{ runner.os }}-${{ hashFiles('ml/smt_verify/*.py') }}
+
+      - name: Install dependencies
+        run: pip install z3-solver torch torchvision matplotlib scipy numpy
+
+      - name: Train model
+        run: cd ml/smt_verify && python3 train_model.py
+
+      - name: Z3 SMT verification
+        run: cd ml/smt_verify && python3 verify_robustness.py
+        timeout-minutes: 30
+
+      - name: PGD attack
+        run: cd ml/smt_verify && python3 pgd_attack.py
+
+      - name: Upload results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: smt-results
+          path: |
+            ml/smt_verify/verification_results.json
+            ml/smt_verify/pgd_results.json
