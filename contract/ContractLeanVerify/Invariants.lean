@@ -71,9 +71,9 @@ theorem initialState_valid : validState initialState := by
 theorem transfer_preserves_validState (state : ContractState) (from' to : Account)
     (amount : Float)
     (h_valid : validState state)
-    (h_amount : 0 ≤ amount)
+    (_h_amount : 0 ≤ amount)
     (h_from_bal : amount ≤ state.balances from')
-    (h_ne : from' ≠ to) :
+    (_h_ne : from' ≠ to) :
     validState (transfer state from' to amount) := by
   unfold validState at h_valid ⊢
   refine ⟨?_, ?_, ?_⟩
@@ -213,7 +213,7 @@ theorem mint_preserves_validState (state : ContractState) (to : Account)
 theorem burn_preserves_validState (state : ContractState) (from' : Account)
     (amount : Float)
     (h_valid : validState state)
-    (h_amount : 0 ≤ amount)
+    (_h_amount : 0 ≤ amount)
     (h_from_bal : amount ≤ state.balances from')
     (h_total : amount ≤ state.totalSupply) :
     validState (burn state from' amount) := by

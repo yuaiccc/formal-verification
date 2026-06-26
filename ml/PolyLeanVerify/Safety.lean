@@ -167,10 +167,10 @@ theorem attention_weights_nonneg (weights : Vec) (vectors : List Vec)
 -/
 
 /-- Dense 模式激活所有专家 -/
-theorem routedExperts_dense_all (token : Float) (nExperts : Nat) (h : nExperts > 0) :
+theorem routedExperts_dense_all (token : Float) (nExperts : Nat) (_h : nExperts > 0) :
     routedExperts MoEVariant.dense token nExperts 0 = (List.range nExperts) := by
-  unfold routedExperts
-  simp [gateScores]
+  unfold routedExperts gateScores
+  rfl
 
 /-- Switch 模式只激活 1 个专家 -/
 theorem routedExperts_switch_one (token : Float) (nExperts : Nat) (h : nExperts > 0) :
@@ -187,7 +187,7 @@ theorem routedExperts_switch_one (token : Float) (nExperts : Nat) (h : nExperts 
 
 /-- MoE 模式激活恰好 topK 个专家 -/
 theorem routedExperts_moe_k (token : Float) (nExperts : Nat) (topK : Nat)
-    (h : topK ≤ nExperts) (h_ne : nExperts > 0) :
+    (_h : topK ≤ nExperts) (_h_ne : nExperts > 0) :
     (routedExperts MoEVariant.moe token nExperts topK).length = topK := by
   unfold routedExperts
   rw [topKExperts_length]
@@ -198,14 +198,14 @@ theorem routedExperts_moe_k (token : Float) (nExperts : Nat) (topK : Nat)
 
 /-- 活跃占比上界：MoE 模式 ≤ topK / nExperts -/
 theorem activeFraction_moe_le (nExperts : Nat) (topK : Nat) (nShared : Nat)
-    (h : topK ≤ nExperts) (h_ne : nExperts > 0) :
+    (_h : topK ≤ nExperts) (_h_ne : nExperts > 0) :
     activeFraction MoEVariant.moe nExperts topK nShared ≤ topK.toFloat / nExperts.toFloat := by
   unfold activeFraction
   exact float_le_refl _
 
 /-- Switch 模式活跃占比 = 1/nExperts（最稀疏的路由变体） -/
 theorem activeFraction_switch (nExperts : Nat) (topK : Nat) (nShared : Nat)
-    (h : nExperts > 0) :
+    (_h : nExperts > 0) :
     activeFraction MoEVariant.switch nExperts topK nShared = 1.0 / nExperts.toFloat := by
   unfold activeFraction
   rfl
@@ -364,7 +364,7 @@ theorem rope_freq_decreasing (dim : Nat) (base : Float) (h_dim : dim > 0) (h_bas
 
 /-- 残差连接（RC）的梯度幅度 ≥ 1 -/
 theorem gradMagnitude_rc_ge_one (depth : Nat) (nLayers : Nat) (w : Float) (streams : Nat)
-    (h : depth ≤ nLayers) :
+    (_h : depth ≤ nLayers) :
     gradMagnitude ResidualVariant.rc depth nLayers w streams ≥ 1 := by
   unfold gradMagnitude
   have h_from : 0 ≤ (nLayers - depth).toFloat := nat_toFloat_nonneg _
@@ -374,14 +374,14 @@ theorem gradMagnitude_rc_ge_one (depth : Nat) (nLayers : Nat) (w : Float) (strea
 
 /-- Plain 网络的梯度按 w^n 指数衰减 -/
 theorem gradMagnitude_plain (depth : Nat) (nLayers : Nat) (w : Float)
-    (h : depth ≤ nLayers) :
+    (_h : depth ≤ nLayers) :
     gradMagnitude ResidualVariant.plain depth nLayers w 1 = Float.pow w (nLayers - depth).toFloat := by
   unfold gradMagnitude
   rfl
 
 /-- Plain 网络梯度 ≤ 1（当 0 ≤ w ≤ 1 时） -/
 theorem gradMagnitude_plain_le_one (depth : Nat) (nLayers : Nat) (w : Float)
-    (h : depth ≤ nLayers) (h_w : 0 ≤ w) (h_w_le : w ≤ 1) :
+    (_h : depth ≤ nLayers) (h_w : 0 ≤ w) (h_w_le : w ≤ 1) :
     gradMagnitude ResidualVariant.plain depth nLayers w 1 ≤ 1 := by
   unfold gradMagnitude
   have h_from_nonneg : 0 ≤ (nLayers - depth).toFloat := nat_toFloat_nonneg _
@@ -389,7 +389,7 @@ theorem gradMagnitude_plain_le_one (depth : Nat) (nLayers : Nat) (w : Float)
 
 /-- HC 残差的梯度幅度 ≥ 1 -/
 theorem gradMagnitude_hc_ge_one (depth : Nat) (nLayers : Nat) (w : Float) (streams : Nat)
-    (h : depth ≤ nLayers) :
+    (_h : depth ≤ nLayers) :
     gradMagnitude ResidualVariant.hc depth nLayers w streams ≥ 1 := by
   unfold gradMagnitude
   have h_from : 0 ≤ (nLayers - depth).toFloat := nat_toFloat_nonneg _
@@ -399,7 +399,7 @@ theorem gradMagnitude_hc_ge_one (depth : Nat) (nLayers : Nat) (w : Float) (strea
 
 /-- MHC 残差的梯度幅度 ≥ 1 -/
 theorem gradMagnitude_mhc_ge_one (depth : Nat) (nLayers : Nat) (w : Float) (streams : Nat)
-    (h : depth ≤ nLayers) :
+    (_h : depth ≤ nLayers) :
     gradMagnitude ResidualVariant.mhc depth nLayers w streams ≥ 1 := by
   unfold gradMagnitude
   have h_from : 0 ≤ (nLayers - depth).toFloat := nat_toFloat_nonneg _
@@ -409,7 +409,7 @@ theorem gradMagnitude_mhc_ge_one (depth : Nat) (nLayers : Nat) (w : Float) (stre
 
 /-- AttnRes 残差的梯度幅度 ≥ 1 -/
 theorem gradMagnitude_attnres_ge_one (depth : Nat) (nLayers : Nat) (w : Float) (streams : Nat)
-    (h : depth ≤ nLayers) :
+    (_h : depth ≤ nLayers) :
     gradMagnitude ResidualVariant.attnres depth nLayers w streams ≥ 1 := by
   unfold gradMagnitude
   have h_from : 0 ≤ (nLayers - depth).toFloat := nat_toFloat_nonneg _
@@ -419,7 +419,7 @@ theorem gradMagnitude_attnres_ge_one (depth : Nat) (nLayers : Nat) (w : Float) (
 
 /-- 多流残差（HC）的梯度 ≥ 标准残差（RC） -/
 theorem gradMagnitude_hc_ge_rc (depth : Nat) (nLayers : Nat) (w : Float) (streams : Nat)
-    (h_streams : streams ≥ 1) (h : depth ≤ nLayers) :
+    (h_streams : streams ≥ 1) (_h : depth ≤ nLayers) :
     gradMagnitude ResidualVariant.hc depth nLayers w streams ≥
     gradMagnitude ResidualVariant.rc depth nLayers w streams := by
   unfold gradMagnitude
@@ -437,7 +437,7 @@ theorem gradMagnitude_hc_ge_rc (depth : Nat) (nLayers : Nat) (w : Float) (stream
 
 /-- 所有残差变体的梯度幅度 ≥ 1（统一结论） -/
 theorem gradMagnitude_all_residual_ge_one (variant : ResidualVariant) (depth : Nat) (nLayers : Nat)
-    (w : Float) (streams : Nat) (h : depth ≤ nLayers) (h_streams : streams ≥ 1) :
+    (w : Float) (streams : Nat) (h : depth ≤ nLayers) (_h_streams : streams ≥ 1) :
     variant ≠ ResidualVariant.plain →
     gradMagnitude variant depth nLayers w streams ≥ 1 := by
   intro h_not_plain
